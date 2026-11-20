@@ -83,8 +83,7 @@ public abstract class BlockBehaviourMixin {
             return;
         }
 
-        IServerLevel serverLevelX = (IServerLevel) levelAccessor;
-        PortalData portalData = serverLevelX.worldportal$getPortalData();
+        PortalData portalData = ((IServerLevel) levelAccessor).worldportal$getPortalData();
 
         for (int x = 0; x < foundRectangle.axis1Size; x++) {
             for (int z = 0; z < foundRectangle.axis2Size; z++) {
