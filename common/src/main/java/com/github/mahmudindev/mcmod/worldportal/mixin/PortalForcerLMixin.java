@@ -38,11 +38,11 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 @Mixin(value = PortalForcer.class, priority = 750)
@@ -281,33 +281,21 @@ public abstract class PortalForcerLMixin {
                 : Direction.Axis.X;
     }
 
-    @WrapOperation(
+    @ModifyArg(
             method = "method_30479",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/BlockUtil;getLargestRectangleAround(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction$Axis;ILnet/minecraft/core/Direction$Axis;ILjava/util/function/Predicate;)Lnet/minecraft/BlockUtil$FoundRectangle;"
-            )
+            ),
+            index = 3
     )
-    private BlockUtil.FoundRectangle method30479Prepare(
-            BlockPos blockPos,
-            Direction.Axis axis,
-            int i,
+    private Direction.Axis method30479Prepare(
             Direction.Axis axis2,
-            int j,
-            Predicate<BlockPos> predicate,
-            Operation<BlockUtil.FoundRectangle> original
+            @Local BlockState blockState
     ) {
-        BlockState blockState = this.level.getBlockState(blockPos);
-        boolean hasHA = blockState.hasProperty(BlockStateProperties.HORIZONTAL_AXIS);
-
-        return original.call(
-                blockPos,
-                axis,
-                i,
-                hasHA ? axis2 : Direction.Axis.Z,
-                j,
-                predicate
-        );
+        return blockState.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)
+                ? axis2
+                : Direction.Axis.Z;
     }
 
     @WrapMethod(method = "createPortal")
