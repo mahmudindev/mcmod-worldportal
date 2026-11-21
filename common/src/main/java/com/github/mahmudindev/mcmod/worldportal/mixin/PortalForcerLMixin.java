@@ -10,20 +10,22 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import net.minecraft.BlockUtil;
-import net.minecraft.core.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -39,17 +41,15 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 @Mixin(value = PortalForcer.class, priority = 750)
 public abstract class PortalForcerLMixin {
     @Shadow @Final private ServerLevel level;
 
-    @WrapOperation(
+    @ModifyExpressionValue(
             method = "findPortalAround",
             at = @At(
                     value = "INVOKE",
@@ -57,72 +57,47 @@ public abstract class PortalForcerLMixin {
             )
     )
     private Stream<PoiRecord> findPortalAroundGetInSquareInclude(
-            PoiManager instance,
-            Predicate<Holder<PoiType>> predicate,
+            Stream<PoiRecord> original,
             BlockPos blockPos,
-            int i,
-            PoiManager.Occupancy occupancy,
-            Operation<Stream<PoiRecord>> original
+            @Local int i
     ) {
-        Stream<PoiRecord> poiRecordStream = original.call(
-                instance,
-                predicate,
-                blockPos,
-                i,
-                occupancy
-        );
-
-        IServerLevel serverLevelX = (IServerLevel) this.level;
-        PortalData portalData = serverLevelX.worldportal$getPortalData();
+        PortalData portalData = ((IServerLevel) this.level).worldportal$getPortalData();
         ResourceKey<Block> blockResourceKey = ResourceKey.create(
                 Registries.BLOCK,
                 BuiltInRegistries.BLOCK.getKey(Blocks.NETHER_PORTAL)
         );
+        Stream.Builder<PoiRecord> poiRecords = Stream.builder();
         ResourceKey<PoiType> poiTypeResourceKey = PoiTypes.NETHER_PORTAL;
         PoiType poiType = BuiltInRegistries.POINT_OF_INTEREST_TYPE.get(poiTypeResourceKey);
         Holder<PoiType> poiTypeHolder = Holder.direct(poiType);
-        Stream<PoiRecord> poiRecordStreamX = ChunkPos.rangeClosed(
-                new ChunkPos(blockPos),
-                Math.floorDiv(i, 16) + 1
-        ).flatMap(chunkPos -> IntStream.range(
-                this.level.getMinSection(),
-                this.level.getMaxSection()
-        ).boxed().flatMap(height -> SectionPos.of(
-                chunkPos,
-                height
-        ).blocksInside()).map(blockPosX -> {
-            ResourceKey<Block> blockResourceKeyX = portalData.getBlock(blockPosX);
-
-            if (blockResourceKeyX == null || blockResourceKeyX == blockResourceKey) {
-                return null;
+        portalData.getBlocks().forEach((blockPosB, blockResourceKeyB) -> {
+            if (Math.abs(blockPosB.getX() - blockPos.getX()) > i) {
+                return;
             }
 
-            ChunkAccess chunkAccess = this.level.getChunk(blockPosX);
-            BlockState blockState = chunkAccess.getBlockState(blockPosX);
+            if (Math.abs(blockPosB.getZ() - blockPos.getZ()) > i) {
+                return;
+            }
+
+            if (blockResourceKeyB == null || blockResourceKeyB == blockResourceKey) {
+                return;
+            }
+
+            ChunkAccess chunkAccessB = this.level.getChunk(blockPosB);
+            BlockState blockStateB = chunkAccessB.getBlockState(blockPosB);
             if (ResourceKey.create(
                     Registries.BLOCK,
-                    BuiltInRegistries.BLOCK.getKey(blockState.getBlock())
-            ) != blockResourceKeyX) {
-                portalData.removeBlock(blockPosX);
+                    BuiltInRegistries.BLOCK.getKey(blockStateB.getBlock())
+            ) != blockResourceKeyB) {
+                portalData.removeBlock(blockPosB);
 
-                return null;
+                return;
             }
 
-            return new PoiRecord(blockPosX, poiTypeHolder, () -> {});
-        }).filter(Objects::nonNull)).filter(poiRecord -> {
-            BlockPos blockPosX = poiRecord.getPos();
-            if (Math.abs(blockPosX.getX() - blockPos.getX()) > i) {
-                return false;
-            }
-
-            if (Math.abs(blockPosX.getZ() - blockPos.getZ()) > i) {
-                return false;
-            }
-
-            return true;
+            poiRecords.add(new PoiRecord(blockPosB, poiTypeHolder, () -> {}));
         });
 
-        return Stream.concat(poiRecordStream, poiRecordStreamX);
+        return Stream.concat(original, poiRecords.build());
     }
 
     @WrapOperation(
