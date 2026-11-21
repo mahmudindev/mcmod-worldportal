@@ -3,6 +3,7 @@ package com.github.mahmudindev.mcmod.worldportal.mixin;
 import com.github.mahmudindev.mcmod.worldportal.base.IEntity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.BlockUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,8 +19,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-
-import java.util.function.Predicate;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(value = NetherPortalBlock.class, priority = 750)
 public abstract class NetherPortalBlockLMixin {
@@ -61,34 +61,21 @@ public abstract class NetherPortalBlockLMixin {
                 : Direction.Axis.X;
     }
 
-    @WrapOperation(
+    @ModifyArg(
             method = "getExitPortal",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/BlockUtil;getLargestRectangleAround(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction$Axis;ILnet/minecraft/core/Direction$Axis;ILjava/util/function/Predicate;)Lnet/minecraft/BlockUtil$FoundRectangle;"
-            )
+            ),
+            index = 3
     )
-    private BlockUtil.FoundRectangle getExitPortalPrepare(
-            BlockPos blockPos,
-            Direction.Axis axis,
-            int i,
+    private Direction.Axis getExitPortalPrepare(
             Direction.Axis axis2,
-            int j,
-            Predicate<BlockPos> predicate,
-            Operation<BlockUtil.FoundRectangle> original,
-            ServerLevel serverLevel
+            @Local BlockState blockState
     ) {
-        BlockState blockState = serverLevel.getBlockState(blockPos);
-        boolean hasHA = blockState.hasProperty(BlockStateProperties.HORIZONTAL_AXIS);
-
-        return original.call(
-                blockPos,
-                axis,
-                i,
-                hasHA ? axis2 : Direction.Axis.Z,
-                j,
-                predicate
-        );
+        return blockState.hasProperty(BlockStateProperties.HORIZONTAL_AXIS)
+                ? axis2
+                : Direction.Axis.Z;
     }
 
     @WrapOperation(
