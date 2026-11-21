@@ -100,7 +100,7 @@ public abstract class PortalForcerLMixin {
         return Stream.concat(original, poiRecords.build());
     }
 
-    @WrapOperation(
+    @ModifyExpressionValue(
             method = "findPortalAround",
             at = @At(
                     value = "INVOKE",
@@ -109,9 +109,7 @@ public abstract class PortalForcerLMixin {
             )
     )
     private Stream<PoiRecord> findPortalAroundFilter(
-            Stream<PoiRecord> instance,
-            Predicate<? super PoiRecord> predicate,
-            Operation<Stream<PoiRecord>> original,
+            Stream<PoiRecord> original,
             BlockPos blockPos
     ) {
         Map<BlockPos, Boolean> blockPosPassMap = new HashMap<>();
@@ -123,7 +121,7 @@ public abstract class PortalForcerLMixin {
 
         ((IBlockPos) blockPos).worldportal$clear();
 
-        return original.call(instance, predicate).filter(poiRecord -> {
+        return original.filter(poiRecord -> {
             BlockPos blockPosX = poiRecord.getPos();
 
             Boolean blockPosPass = blockPosPassMap.get(blockPosX);
