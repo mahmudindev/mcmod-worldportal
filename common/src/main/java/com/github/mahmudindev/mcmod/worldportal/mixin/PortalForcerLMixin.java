@@ -42,7 +42,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 @Mixin(value = PortalForcer.class, priority = 750)
@@ -100,7 +99,7 @@ public abstract class PortalForcerLMixin {
         return Stream.concat(original, poiRecords.build());
     }
 
-    @WrapOperation(
+    @ModifyExpressionValue(
             method = "findClosestPortalPosition",
             at = @At(
                     value = "INVOKE",
@@ -109,9 +108,7 @@ public abstract class PortalForcerLMixin {
             )
     )
     private Stream<BlockPos> findClosestPortalPositionFilter(
-            Stream<BlockPos> instance,
-            Predicate<? super BlockPos> predicate,
-            Operation<Stream<BlockPos>> original,
+            Stream<BlockPos> original,
             BlockPos approximateExitPos
     ) {
         Map<BlockPos, Boolean> posPassMap = new HashMap<>();
@@ -123,8 +120,7 @@ public abstract class PortalForcerLMixin {
 
         ((IBlockPos) approximateExitPos).worldportal$clear();
 
-        return original.call(instance, predicate).filter(posX -> {
-
+        return original.filter(posX -> {
             Boolean posPass = posPassMap.get(posX);
             if (posPass != null) {
                 return posPass;
