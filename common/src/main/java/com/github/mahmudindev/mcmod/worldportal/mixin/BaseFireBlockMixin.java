@@ -171,19 +171,17 @@ public abstract class BaseFireBlockMixin {
             }
         }
 
-        IServerLevel serverLevelX = (IServerLevel) level;
-        PortalData portalData = serverLevelX.worldportal$getPortalData();
-        Block block = Blocks.END_PORTAL;
+        PortalData portalData = ((IServerLevel) level).worldportal$getPortalData();
         ResourceKey<Block> resourceKey = ResourceKey.create(
                 Registries.BLOCK,
-                BuiltInRegistries.BLOCK.getKey(block)
+                BuiltInRegistries.BLOCK.getKey(Blocks.END_PORTAL)
         );
 
         for (int x = 0; x < distanceE; x++) {
             for (int z = 0; z < distanceS; z++) {
                 BlockPos posZ = posX.offset(x, 0, z);
 
-                level.setBlock(posZ, block.defaultBlockState(), 18);
+                level.setBlock(posZ, Blocks.END_PORTAL.defaultBlockState(), 18);
 
                 portalData.putBlock(posZ, resourceKey);
             }
