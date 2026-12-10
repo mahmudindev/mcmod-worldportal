@@ -36,8 +36,6 @@ public abstract class ServerLevelMixin implements IServerLevel {
             ServerLevelData levelData,
             ResourceKey<Level> dimension,
             LevelStem levelStem,
-            boolean isDebug,
-            long biomeZoomSeed,
             List<CustomSpawner> customSpawners,
             boolean tickTime,
             CallbackInfo ci

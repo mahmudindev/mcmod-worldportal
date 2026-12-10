@@ -66,9 +66,7 @@ public abstract class PortalForcerLMixin {
                 BuiltInRegistries.BLOCK.getKey(Blocks.NETHER_PORTAL)
         );
         Stream.Builder<PoiRecord> poiRecords = Stream.builder();
-        ResourceKey<PoiType> poiTypeResourceKey = PoiTypes.NETHER_PORTAL;
-        PoiType poiType = BuiltInRegistries.POINT_OF_INTEREST_TYPE.getValue(poiTypeResourceKey);
-        Holder<PoiType> poiTypeHolder = Holder.direct(poiType);
+        Holder<PoiType> poiTypeHolder = PoiTypes.NETHER_PORTAL;
         portalData.getBlocks().forEach((blockPosB, blockResourceKeyB) -> {
             if (Math.abs(blockPosB.getX() - approximateExitPos.getX()) > radius) {
                 return;
