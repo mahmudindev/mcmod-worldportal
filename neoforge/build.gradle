@@ -55,7 +55,7 @@ dependencies {
 
     include(
             group: "com.github.bawnorton.mixinsquared",
-            name: "mixinsquared-fabric",
+            name: "mixinsquared-neoforge",
             version: rootProject.mixinsquared_version
     )
 }
